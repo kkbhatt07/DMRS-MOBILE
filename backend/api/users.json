@@ -1,0 +1,82 @@
+[
+    {
+      "farmer_id": "FARM1001",
+      "name": "Ramesh Kumar",
+      "password": "ram123",
+      "mobile_no": "9876543210",
+      "land": "5 acres",
+      "crop": "Wheat"
+    },
+    {
+      "farmer_id": "FARM1002",
+      "name": "Suresh Yadav",
+      "password": "sur456",
+      "mobile_no": "9123456780",
+      "land": "3 acres",
+      "crop": "Rice"
+    },
+    {
+      "farmer_id": "FARM1003",
+      "name": "Amit Singh",
+      "password": "amit789",
+      "mobile_no": "9988776655",
+      "land": "7 acres",
+      "crop": "Sugarcane"
+    },
+    {
+      "farmer_id": "FARM1004",
+      "name": "Mahesh Verma",
+      "password": "mah234",
+      "mobile_no": "9090909090",
+      "land": "4 acres",
+      "crop": "Cotton"
+    },
+    {
+      "farmer_id": "FARM1005",
+      "name": "Rajesh Sharma",
+      "password": "raj567",
+      "mobile_no": "9812345678",
+      "land": "6 acres",
+      "crop": "Barley"
+    },
+    {
+      "farmer_id": "FARM1006",
+      "name": "Vikas Gupta",
+      "password": "vik890",
+      "mobile_no": "9700001111",
+      "land": "2 acres",
+      "crop": "Maize"
+    },
+    {
+      "farmer_id": "FARM1007",
+      "name": "Naresh Patel",
+      "password": "nar321",
+      "mobile_no": "9666667777",
+      "land": "8 acres",
+      "crop": "Soybean"
+    },
+    {
+      "farmer_id": "FARM1008",
+      "name": "Deepak Joshi",
+      "password": "deep654",
+      "mobile_no": "9555554444",
+      "land": "10 acres",
+      "crop": "Groundnut"
+    },
+    {
+      "farmer_id": "FARM1009",
+      "name": "Sunil Mehta",
+      "password": "sun432",
+      "mobile_no": "9444443333",
+      "land": "12 acres",
+      "crop": "Mustard"
+    },
+    {
+      "farmer_id": "FARM1010",
+      "name": "Arjun Reddy",
+      "password": "arj111",
+      "mobile_no": "9333332222",
+      "land": "15 acres",
+      "crop": "Paddy"
+    }
+  ]

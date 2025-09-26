@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "45",
+        "crop": "Potato",
+        "area": "1 Ha",
+        "color": "rgba(46,204,113,0.5)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [80.9462, 26.8467],
+            [80.9472, 26.8467],
+            [80.9472, 26.8477],
+            [80.9462, 26.8477],
+            [80.9462, 26.8467]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "46",
+        "crop": "Wheat",
+        "area": "1.2 Ha",
+        "color": "rgba(241,196,15,0.5)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [80.9480, 26.8465],
+            [80.9490, 26.8465],
+            [80.9490, 26.8475],
+            [80.9480, 26.8475],
+            [80.9480, 26.8465]
+          ]
+        ]
+      }
+    }
+  ]
+}
