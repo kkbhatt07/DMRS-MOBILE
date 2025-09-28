@@ -4,13 +4,13 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 
 export default function FarmerAdvisoryScreen({ navigation }) {
   const disasters = [
-    { key: 'flood', title: 'Flood', icon: 'flood', color: '#5E9AA8' },
+    { key: 'flood', title: 'Flood', icon: 'waves', color: '#5E9AA8' },
     { key: 'drought', title: 'Drought', icon: 'water-off', color: '#E7B85A' },
-    { key: 'cyclone', title: 'Cyclone', icon: 'weather-windy', color: '#7EC8E3' },
-    { key: 'hail', title: 'Hailstorm', icon: 'snowflake', color: '#B8D8F9' },
-    { key: 'heat', title: 'Heat Wave', icon: 'temperature-high', color: '#FFB86B' },
-    { key: 'pest', title: 'Pest Outbreak', icon: 'bug', color: '#C8B8EA' },
-    { key: 'cold', title: 'Cold Snap', icon: 'snowflake-thermometer', color: '#D6EAF8' },
+    // { key: 'cyclone', title: 'Cyclone', icon: 'weather-windy', color: '#7EC8E3' },
+    { key: 'hail', title: 'Hailstorm', icon: 'weather-hail', color: '#B8D8F9' },
+    { key: 'earthquake', title: 'Earthquake', icon: 'glass-fragile', color: '#FFB86B' },
+    // { key: 'pest', title: 'Pest Outbreak', icon: 'bug', color: '#C8B8EA' },
+    // { key: 'cold', title: 'Cold Snap', icon: 'snowflake-thermometer', color: '#D6EAF8' },
   ];
 
   const stages = ['Sowing', 'Seeding', 'Fertilizing', 'Irrigating', 'Harvesting'];
@@ -29,7 +29,7 @@ export default function FarmerAdvisoryScreen({ navigation }) {
       drought: ['Mulch to retain moisture.', 'Prioritize irrigation for young plants.'],
       cyclone: ['Secure loose materials and prune weak branches.', 'Avoid standing under damaged trees.'],
       hail: ['Use protective covers where possible.', 'Assess crop damage before costly interventions.'],
-      heat: ['Mulch and shade young seedlings.', 'Irrigate during cooler hours.'],
+      earthquake: ['Mulch and shade young seedlings.', 'Irrigate during cooler hours.'],
       pest: ['Regular scouting; use pheromone traps.', 'Follow IPM and govt-recommended pesticide lists.'],
       cold: ['Protect seedlings with covers or temporary mulch.', 'Delay transplanting if frost likely.'],
     };
@@ -44,10 +44,10 @@ export default function FarmerAdvisoryScreen({ navigation }) {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={20} color="#111" />
           </TouchableOpacity>
-          <Text style={styles.title}>Government Advisory — Kharif Season</Text>
+          <Text style={styles.title}>Advisory Kharif Season</Text>
         </View>
 
-        <Text style={styles.lead}>Seven common disasters — stage-wise SOPs to protect your crop and income.</Text>
+        <Text style={styles.lead}>Common disasters — stage-wise SOPs to protect your crop and income.</Text>
 
         {disasters.map((d) => {
           const advice = renderAdvice(d.key);
@@ -74,9 +74,9 @@ export default function FarmerAdvisoryScreen({ navigation }) {
                 ))}
               </View>
 
-              <TouchableOpacity style={styles.moreBtn} onPress={() => navigation.navigate('DisasterDetail', { type: d.key })}>
-                <Text style={styles.moreBtnText}>Read full SOP</Text>
-              </TouchableOpacity>
+              {/* <TouchableOpacity style={styles.moreBtn} onPress={() => navigation.navigate('DisasterDetail', { type: d.key })}> */}
+                {/* <Text style={styles.moreBtnText}>Read full SOP</Text> */}
+              {/* </TouchableOpacity> */}
             </View>
           );
         })}

@@ -1,3 +1,4 @@
+// FarmerInfoScreen.jsx
 import React, { useState } from "react";
 import { SafeAreaView, View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import HeaderBar from "../../components/HeaderBar";
@@ -14,16 +15,33 @@ export default function FarmerInfoScreen({ navigation }) {
   // const [photos, setPhotos] = useState([]);
   const { farmerAvailable, setFarmerAvailable, farmerPhotos, setFarmerPhotos, resetFarmer } = usePhotos();
 
-  const goFarm = () => navigation.navigate("FarmInfo");
+  // This CTA finishes the flow — pop to root or go to a designated screen.
+  const finishFlow = () => {
+    try {
+      // If your app has a specific end screen replace this with navigation.navigate("Home" or "Tickets")
+      navigation.popToTop();
+    } catch (e) {
+      navigation.goBack();
+    }
+  };
+
+  const goToFarm = () => {
+    // If you still allow manual jump back to farm screen from here:
+    navigation.navigate("FarmInfo");
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
-      <HeaderBar title="Information" onBack={() => {}} onRefresh={() => {}} />
+      <HeaderBar title="Information" onBack={() => navigation.goBack()} onRefresh={() => {}} />
 
       <TabHeader
-        tabs={[{ key: "farmer", label: "Farmer" }, { key: "farm", label: "Farm" }]}
+        tabs={[{ key: "farm", label: "Farm" },{ key: "farmer", label: "Farmer" }]}
         active={tab}
-        onChange={(k) => { setTab(k); if (k === "farm") goFarm(); }}
+        onChange={(k) => {
+          setTab(k);
+          // allow jumping to farm if user taps the Farm tab
+          if (k === "farm") goToFarm();
+        }}
       />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 80 }}>
@@ -35,13 +53,11 @@ export default function FarmerInfoScreen({ navigation }) {
         </View>
         <View style={styles.divider} />
 
-        {/* <PhotoRow photos={photos} setPhotos={setPhotos} /> */}
-                  <PhotoRow  photos={farmerPhotos} setPhotos={setFarmerPhotos} />
-        
+        <PhotoRow photos={farmerPhotos} setPhotos={setFarmerPhotos} />
 
         <View style={{ height: 20 }} />
 
-        <TouchableOpacity style={styles.cta} onPress={goFarm}>
+        <TouchableOpacity style={styles.cta} onPress={finishFlow}>
           <Text style={styles.ctaText}>Save & Continue  →</Text>
         </TouchableOpacity>
       </ScrollView>

@@ -20,7 +20,7 @@ import HeaderBar from "../../components/HeaderBar";
 const TILE_ICONS = {
   floods: { lib: MaterialCommunityIcons, name: "waves", size: 28, color: "#111" },
   earthquake: { lib: MaterialCommunityIcons, name: "glass-fragile", size: 28, color: "#111" },
-  heatwave: { lib: MaterialCommunityIcons, name: "temperature-hot", size: 28, color: "#111" },
+  drought: { lib: MaterialCommunityIcons, name: "weather-sunny-alert", size: 28, color: "#111" },
   // industrial: { lib: MaterialCommunityIcons, name: "factory", size: 28, color: "#111" },
   hailstorms: { lib: MaterialCommunityIcons, name: "weather-hail", size: 28, color: "#111" },
   pandemic: { lib: MaterialCommunityIcons, name: "biohazard", size: 28, color: "#111" },
@@ -30,7 +30,7 @@ const TILE_ICONS = {
 const TILES = [
   { key: "floods", label: "Floods" },
   { key: "earthquake", label: "Earthquake" },
-  { key: "heatwave", label: "Heatwave" },
+  { key: "drought", label: "drought" },
   // { key: "industrial", label: "Industrial Disaster" },
   { key: "hailstorms", label: "Hailstorms" },
   // { key: "pandemic", label: "Pandemic" },

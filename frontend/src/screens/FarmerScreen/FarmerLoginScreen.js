@@ -68,7 +68,6 @@ export default function LoginScreen({ navigation }) {
         onPress={() => navigation.replace("Home")}
         hitSlop={10}
       >
-        <Text style={s.closeTxt}>✕</Text>
       </TouchableOpacity>
 
       <View style={s.content}>
@@ -94,9 +93,9 @@ export default function LoginScreen({ navigation }) {
         {/* Password + Forgot */}
         <View style={s.rowBetween}>
           <Text style={s.label}>Password</Text>
-          <Pressable onPress={() => Alert.alert("Forgot Password", "Link tapped.")}>
-            <Text style={s.forgot}>Forgot Password ?</Text>
-          </Pressable>
+          {/* <Pressable onPress={() => Alert.alert("Forgot Password", "Link tapped.")}>
+            <Text style={s.forgot}>Forgot Password ?</Text> */}
+          {/* </Pressable> */}
         </View>
         <TextInput
           style={s.input}
@@ -108,14 +107,14 @@ export default function LoginScreen({ navigation }) {
           returnKeyType="done"
         />
 
-        {/* Divider with text */}
+        {/* Divider with text
         <View style={s.dividerWrap}>
           <View style={s.line} />
           <Text style={s.dividerText}>or with</Text>
           <View style={s.line} />
-        </View>
+        </View> */}
 
-        {/* Phone Number */}
+        {/* Phone Number
         <Text style={s.label}>Phone Number</Text>
         <TextInput
           style={s.input}
@@ -125,7 +124,7 @@ export default function LoginScreen({ navigation }) {
           value={phone}
           onChangeText={setPhone}
           maxLength={10}
-        />
+        /> */}
 
         {/* Sign In */}
         <TouchableOpacity style={s.btn} activeOpacity={0.9} onPress={onSignIn}>

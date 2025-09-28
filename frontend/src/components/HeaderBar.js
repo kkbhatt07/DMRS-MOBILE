@@ -14,19 +14,19 @@ export default function HeaderBar({
   return (
     <View style={s.topBar}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <TouchableOpacity
+        {/* <TouchableOpacity
           style={s.iconBtn}
           onPress={() => (onMenuPress ? onMenuPress() : navigation?.openDrawer?.())}
           activeOpacity={0.8}
         >
           <Ionicons name="menu" size={22} color={icMenu ? "#000" : "#666"} />
-        </TouchableOpacity>
+        </TouchableOpacity> */}
 
         {/* Optional title next to menu */}
         {title ? <Text style={s.title}>{title}</Text> : null}
       </View>
 
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={s.iconBtn}
         onPress={() =>
           onNotificationsPress ? onNotificationsPress() : navigation?.navigate?.("Notifications")
@@ -37,7 +37,7 @@ export default function HeaderBar({
           <Ionicons name="notifications-outline" size={22} color={icBell ? "#000" : "#666"} />
           {showBadge ? <View style={s.badge} /> : null}
         </View>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
     </View>
   );
 }

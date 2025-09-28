@@ -1,42 +1,28 @@
-// src/screens/FarmerScreen/FarmerHomeScreen.js
 import React, { useEffect } from "react";
 import {
   SafeAreaView,
   View,
   Text,
   TouchableOpacity,
-  Image,
   StyleSheet,
-  Platform,
-  StatusBar,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons"; // ✅ icons
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import BottomBar from "../../components/BottomBar";
 import HeaderBar from "../../components/HeaderBar";
 import { useFocusEffect } from "@react-navigation/native";
 
-const TOP_PAD = Platform.OS === "android" ? (StatusBar.currentHeight || 0) : 0;
 const TILE = "#09786C";
-
-/* Optional bitmap assets: still supported, but icons are preferred now */
-let icMenu, icBell, icReport, icWeather, icClaim;
-try { icMenu = require("../../assets/menu.png"); } catch {}
-try { icBell = require("../../assets/bell.png"); } catch {}
-try { icReport = require("../../assets/report.png"); } catch {}
-try { icWeather = require("../../assets/weather.png"); } catch {}
-try { icClaim = require("../../assets/claim.png"); } catch {}
 
 export default function FarmerHomeScreen({ navigation }) {
   const [userName, setUserName] = React.useState("Farmer");
+  const [farmerId, setFarmerId] = React.useState(null);
 
   const loadUserFromStorage = async () => {
     try {
       const raw = await AsyncStorage.getItem("user");
-      if (!raw) {
-        console.log("No 'user' in AsyncStorage");
-        return null;
-      }
+      console.log("🔎 Raw user from AsyncStorage:", raw);
+      if (!raw) return null;
       try {
         return JSON.parse(raw);
       } catch {
@@ -51,8 +37,11 @@ export default function FarmerHomeScreen({ navigation }) {
   const fetchUser = async () => {
     try {
       const user = await loadUserFromStorage();
+      console.log("✅ Parsed user object:", user);
+
       if (!user) {
         setUserName("Farmer");
+        setFarmerId(null);
         return;
       }
 
@@ -69,9 +58,14 @@ export default function FarmerHomeScreen({ navigation }) {
         "Farmer";
 
       setUserName(typeof nameOrId === "string" ? nameOrId : String(nameOrId));
+
+      // ✅ Save farmerId (important for navigation)
+      setFarmerId(user?.farmer_id || user?.farmerId || null);
+      console.log("👉 Farmer ID set in state:", user?.farmer_id || user?.farmerId || null);
     } catch (e) {
       console.log("fetchUser error:", e?.message ?? e);
       setUserName("Farmer");
+      setFarmerId(null);
     }
   };
 
@@ -88,50 +82,57 @@ export default function FarmerHomeScreen({ navigation }) {
   return (
     <SafeAreaView style={s.screen}>
       <View style={s.content}>
-        {/* ---------- Top bar ---------- */}
         <HeaderBar />
 
-        {/* ---------- Welcome ---------- */}
         <View style={s.welcomeBox}>
           <Text style={s.welcomeMuted}>Welcome,</Text>
           <Text style={s.welcomeName}>{userName}</Text>
         </View>
 
-        {/* ---------- Tiles ---------- */}
         <View style={s.grid}>
           <Tile
             color={TILE}
             title={"Report an\nIncident"}
-            img={icReport}
-            icon={{ lib: MaterialCommunityIcons, name: "file-document-edit-outline", size: 32 }}
+            icon={{
+              lib: MaterialCommunityIcons,
+              name: "file-document-edit-outline",
+              size: 32,
+            }}
             onPress={() => navigation?.navigate?.("ReportAnIncident")}
           />
           <Tile
             color={TILE}
-            title={"Nearby Area\nUpdate"}
-            img={icWeather}
-            icon={{ lib: MaterialCommunityIcons, name: "weather-partly-cloudy", size: 32 }}
+            title={"Government\nAdvisories"}
+            icon={{
+              lib: MaterialCommunityIcons,
+              name: "bullhorn",
+              size: 32,
+            }}
             onPress={() => navigation?.navigate?.("FarmerDashboard")}
           />
           <Tile
             color={TILE}
             title={"Claim Status"}
-            img={icClaim}
-            icon={{ lib: MaterialCommunityIcons, name: "clipboard-list-outline", size: 32 }}
-            onPress={() => navigation?.navigate?.("FarmersClaimsStatus")}
+            icon={{
+              lib: MaterialCommunityIcons,
+              name: "clipboard-list-outline",
+              size: 32,
+            }}
+            // ✅ Pass farmerId to next screen
+            onPress={() => {
+              console.log("🚀 Navigating with farmerId:", farmerId);
+              navigation?.navigate?.("FarmersClaimsStatus", { farmerId });
+            }}
           />
         </View>
       </View>
 
-      {/* ---------- Footer ---------- */}
       <BottomBar />
     </SafeAreaView>
   );
 }
 
-/* ---------------- Components ---------------- */
-
-function Tile({ color, title, img, icon, onPress }) {
+function Tile({ color, title, icon, onPress }) {
   const IconLib = icon?.lib || Ionicons;
   const iconName = icon?.name || "alert-circle-outline";
   const iconSize = icon?.size || 28;
@@ -143,61 +144,19 @@ function Tile({ color, title, img, icon, onPress }) {
       onPress={onPress}
     >
       <View style={s.tileIconWrap}>
-        {img ? (
-          <IconLib name={iconName} size={iconSize} color="#111" />
-        ) : (
-          <IconLib name={iconName} size={iconSize} color="#111" />
-        )}
+        <IconLib name={iconName} size={iconSize} color="#111" />
       </View>
       <Text style={s.tileTitle}>{title}</Text>
     </TouchableOpacity>
   );
 }
 
-/* ---------------- Styles ---------------- */
-
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#fff", paddingTop: TOP_PAD },
-
+  screen: { flex: 1, backgroundColor: "#fff" },
   content: { flex: 1 },
-
-  topBar: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 6,
-    elevation: 2,
-  },
-
-  badge: {
-    position: "absolute",
-    top: -2,
-    right: -2,
-    width: 14,
-    height: 14,
-    backgroundColor: "#ff0000ff",
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: "#fff",
-  },
-
   welcomeBox: { marginTop: 18, paddingHorizontal: 20 },
-  welcomeMuted: { fontSize: 16, color: "#9CA3AF" },
-  welcomeName: { marginTop: 4, fontSize: 20, fontWeight: "800", color: "#111" },
-
+  welcomeMuted: { fontSize: 20, color: "#9CA3AF" },
+  welcomeName: { marginTop: 4, fontSize: 30, fontWeight: "800", color: "#111" },
   grid: {
     marginTop: 16,
     paddingHorizontal: 20,
@@ -205,7 +164,6 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
     gap: 16,
   },
-
   tile: {
     width: "44%",
     aspectRatio: 1,

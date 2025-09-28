@@ -18,11 +18,14 @@ const C = {
   badge: "#EF4444",
 };
 
-export default function StateHomeScreen({ navigation }) {
+export default function StateHomeScreen({ navigation, route }) {
+  // take user payload from login, fallback if none
+  const user = route?.params?.user ?? { id: "STATE000", name: "State Assessor #0001" };
+
   return (
     <SafeAreaView style={s.container}>
       {/* Top bar */}
-      <View style={s.topBar}>
+      {/* <View style={s.topBar}>
         <TouchableOpacity style={s.iconBtn}>
           <Ionicons name="menu" size={22} color={C.text} />
         </TouchableOpacity>
@@ -39,17 +42,17 @@ export default function StateHomeScreen({ navigation }) {
             <View style={s.badge} />
           </View>
         </View>
-      </View>
+      </View> */}
 
       <View style={{ paddingHorizontal: 20 }}>
-        <Text style={s.welcome}>Welcome,</Text>
-        <Text style={s.name}>State Representative #0001</Text>
+        <Text style={s.welcome}>Welcome State Assessor ,</Text>
+        <Text style={s.name}>{user?.name}</Text> {/* 🔹 dynamic from payload */}
 
         <View style={s.cardRow}>
           {/* 👉 Navigate to AllClaims on press */}
           <Tile
             title="All Reported Incidents"
-            onPress={() => navigation.navigate("AllClaims")}
+            onPress={() => navigation.navigate("TicketList", { user })}
             icon={
               <MaterialCommunityIcons
                 name="file-document-multiple"
@@ -60,7 +63,7 @@ export default function StateHomeScreen({ navigation }) {
           />
           <Tile
             title="Assess Claims"
-            onPress={() => navigation.navigate("ClaimList")}
+            onPress={() => navigation.navigate("ClaimList", { user })}
             icon={
               <MaterialCommunityIcons
                 name="file-document-check-outline"
@@ -73,7 +76,7 @@ export default function StateHomeScreen({ navigation }) {
           {/* New tile: Forecasting survey */}
           <Tile
             title="Forecasting survey"
-            onPress={() => navigation.navigate("ForecastingSurvey")}
+            onPress={() => navigation.navigate("ForecastingSurvey", { user })}
             icon={
               <MaterialCommunityIcons
                 name="weather-partly-cloudy"
@@ -85,13 +88,13 @@ export default function StateHomeScreen({ navigation }) {
         </View>
       </View>
 
-      {/* Bottom nav */}
+      {/* Bottom nav
       <View style={s.tabBar}>
         <Tab icon="home-outline" label="" />
         <Tab icon="document-text-outline" label="" />
         <Tab icon="map-outline" label="" />
         <Tab icon="download-outline" label="" />
-      </View>
+      </View> */}
     </SafeAreaView>
   );
 }
@@ -147,8 +150,8 @@ const s = StyleSheet.create({
     borderColor: C.white,
     borderWidth: 2,
   },
-  welcome: { marginTop: 18, color: "#6B7280", fontSize: 16 },
-  name: { marginTop: 2, color: C.text, fontSize: 20, fontWeight: "800" },
+  welcome: { marginTop: 20, color: "#6B7280", fontSize: 16 },
+  name: { marginTop: 2, color: C.text, fontSize: 30, fontWeight: "800" },
   cardRow: {
     marginTop: 22,
     flexDirection: "row",

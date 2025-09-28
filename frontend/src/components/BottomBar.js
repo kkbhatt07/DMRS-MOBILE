@@ -9,7 +9,7 @@ export default function BottomBar() {
 
   return (
     <View style={styles.bottomNav}>
-      <TouchableOpacity onPress={() => navigation.navigate("Home")}>
+      {/* <TouchableOpacity onPress={() => navigation.navigate("Home")}>
         <Ionicons name="home-outline" size={28} color="#000" />
       </TouchableOpacity>
 
@@ -23,7 +23,7 @@ export default function BottomBar() {
 
       <TouchableOpacity onPress={() => alert("Download Report")}>
         <Ionicons name="download-outline" size={28} color="#000000ff" />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
     </View>
   );
 }

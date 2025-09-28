@@ -38,7 +38,7 @@ export default function SplashScreen({ navigation }) {
         {/* Next button */}
         <TouchableOpacity
           style={s.btn}
-          onPress={() => navigation?.navigate?.("Language")}
+          onPress={() => navigation?.navigate?.("UserType")}
           activeOpacity={0.85}
         >
           <Text style={s.btnText}>Next  →</Text>

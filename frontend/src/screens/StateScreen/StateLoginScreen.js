@@ -1,4 +1,4 @@
-// src/screens/LoginScreen.js
+// src/screens/StateLoginScreen.js
 import React, { useState } from "react";
 import {
   SafeAreaView,
@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -15,16 +16,33 @@ const COLORS = {
   text: "#121212",
   subtitle: "#6B7280",
   border: "#E5E7EB",
-  tile: "#07736D",
   white: "#FFFFFF",
 };
+
+// 👉 Dummy dataset
+const DUMMY_USERS = [
+  { id: "STATE001", password: "pass1", name: "Suraj Barjatya" },
+  { id: "STATE002", password: "pass2", name: "Tulsi Das" },
+  { id: "STATE003", password: "pass3", name: "Mohd. Iqbal" },
+];
 
 export default function StateLoginScreen({ navigation }) {
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
 
-  const goNext = () => navigation.navigate("StateOTP", { phone: phone || "9999999999" });
+  const handleLogin = () => {
+    const user = DUMMY_USERS.find(
+      (u) => u.id === id.trim() && u.password === password
+    );
+
+    if (!user) {
+      Alert.alert("Login Failed", "Invalid ID or password");
+      return;
+    }
+
+    // 👉 Send payload (user object) forward
+    navigation.replace("StateHome", { user });
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -34,14 +52,14 @@ export default function StateLoginScreen({ navigation }) {
       </View>
 
       <View style={{ paddingHorizontal: 24 }}>
-        <Text style={styles.hi}>Hey State Government,</Text>
+        <Text style={styles.hi}>Hey State Assessor,</Text>
         <Text style={styles.loginRow}>
           <Text style={styles.loginGreen}>Login</Text> Now !
         </Text>
 
-        <Field label="State Government ID">
+        <Field label="State Assessor ID">
           <TextInput
-            placeholder="Enter  State Government ID"
+            placeholder="Enter State Assessor ID"
             style={styles.input}
             value={id}
             onChangeText={setId}
@@ -49,7 +67,7 @@ export default function StateLoginScreen({ navigation }) {
           />
         </Field>
 
-        <Field label="Password" rightHint="Forgot Password ?">
+        <Field label="Password">
           <TextInput
             placeholder="Enter password"
             style={styles.input}
@@ -60,24 +78,7 @@ export default function StateLoginScreen({ navigation }) {
           />
         </Field>
 
-        <View style={styles.dividerRow}>
-          <View style={styles.hr} />
-          <Text style={styles.or}>or with</Text>
-          <View style={styles.hr} />
-        </View>
-
-        <Field label="Phone Number">
-          <TextInput
-            placeholder="Enter phone number"
-            keyboardType="phone-pad"
-            style={styles.input}
-            value={phone}
-            onChangeText={setPhone}
-            placeholderTextColor="#9CA3AF"
-          />
-        </Field>
-
-        <TouchableOpacity style={styles.cta} onPress={goNext} activeOpacity={0.9}>
+        <TouchableOpacity style={styles.cta} onPress={handleLogin} activeOpacity={0.9}>
           <Text style={styles.ctaText}>Sign In</Text>
           <Ionicons name="arrow-forward" size={18} color={COLORS.white} />
         </TouchableOpacity>
@@ -118,15 +119,8 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     backgroundColor: "#F9FAFB",
   },
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 18,
-  },
-  hr: { flex: 1, height: 1, backgroundColor: COLORS.border },
-  or: { marginHorizontal: 8, color: COLORS.subtitle, fontSize: 12 },
   cta: {
-    marginTop: 18,
+    marginTop: 24,
     backgroundColor: COLORS.primary,
     height: 48,
     borderRadius: 12,

@@ -9,7 +9,7 @@ import { useRoute, useNavigation, useIsFocused } from '@react-navigation/native'
 // - Posts to /claims/:id/approve and /claims/:id/reject
 // - Shows photos, farmer/ticket info, movedInfo and allows opening moved collection via Linking
 
-const BASE = 'http://10.39.244.253:8000/api/v1';
+const BASE = 'http://10.128.115.253:8000/api/v1';
 const CLAIM_API_URL = `${BASE}/claims`;
 const TICKET_API_URL = `${BASE}/tickets`;
 const TOP_APPROVED = `${BASE}/approvedclaims`;

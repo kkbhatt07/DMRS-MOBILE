@@ -6,21 +6,21 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
+  ActivityIndicator,
 } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import BottomBar from '../../components/BottomBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import BottomBar from '../../components/BottomBar';
 
-const BG = '#0E0A3A';
-const TXT = '#121212';
+const PRIMARY = '#0E6B6B';
+const BG = '#F7FBFB';
+const CARD = '#FFFFFF';
 const MUTED = '#6B6B6B';
-const CARD = '#F6F7FB';
 
 export default function FarmerDashboardScreen({ navigation }) {
-  const [userName, setUserName] = useState('Farmer');
-  const [time, setTime] = useState(new Date());
+  const [userName, setUserName] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const loadUserFromStorage = async () => {
     try {
@@ -38,6 +38,7 @@ export default function FarmerDashboardScreen({ navigation }) {
   };
 
   const fetchUser = async () => {
+    setLoading(true);
     try {
       const user = await loadUserFromStorage();
       if (!user) {
@@ -60,6 +61,8 @@ export default function FarmerDashboardScreen({ navigation }) {
     } catch (e) {
       console.log('fetchUser error:', e?.message ?? e);
       setUserName('Farmer');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -73,106 +76,62 @@ export default function FarmerDashboardScreen({ navigation }) {
     }, [])
   );
 
-  useEffect(() => {
-    const t = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  const goAdvisory = () => navigation.navigate('FarmerAdvisoryScreen');
 
-  const hhmm = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const hhmmss = time.toLocaleTimeString([], { hour12: false });
-
-  const go = (name) => () => navigation.navigate(name);
+  // compute initials for avatar
+  const initials = (name = '') => {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 0) return 'F';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greet}>Good Day</Text>
-            <Text style={styles.user}>{userName}</Text>
+      <View style={styles.container}>
+        <View style={styles.topCard}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initials(userName ?? 'F')}</Text>
           </View>
 
-          <View style={styles.headerRight}>
-            <Text style={styles.clock}>{hhmm}</Text>
-            <TouchableOpacity style={styles.notifyBtn} onPress={() => navigation.navigate('Notifications')}>
-              <Ionicons name="notifications-outline" size={22} color={TXT} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Banner: water level info + advisory CTA */}
-        <View style={styles.banner}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.bannerTitle}>WATER LEVEL</Text>
-            <Text style={styles.bannerSub}>near your area — keep watch during Kharif</Text>
-
-            <TouchableOpacity style={styles.bannerCta} onPress={go('Emergency')} activeOpacity={0.9}>
-              <Text style={styles.bannerCtaText}>Check Now</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.advisoryBtn}
-              onPress={go('FarmerAdvisoryScreen')}
-              activeOpacity={0.92}
-            >
-              <MaterialCommunityIcons name="book-open-page-variant" size={16} color={BG} />
-              <Text style={styles.advisoryBtnText}>Advisory by Government</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.bannerArt} />
-        </View>
-
-        {/* Quick actions */}
-        <Text style={styles.sectionTitle}>Quick Actions</Text>
-        <View style={styles.actionsRow}>
-          <TouchableOpacity style={styles.actionCard} onPress={go('ReportAnIncident')}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={28} color={BG} />
-            <Text style={styles.actionLabel}>Report</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionCard} onPress={go('FarmInfo')}>
-            <MaterialCommunityIcons name="chart-line" size={28} color={BG} />
-            <Text style={styles.actionLabel}>Stats</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionCard} onPress={go('Marketplace')}>
-            <MaterialCommunityIcons name="cart-outline" size={28} color={BG} />
-            <Text style={styles.actionLabel}>Market</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionCard} onPress={go('Support')}>
-            <MaterialCommunityIcons name="account-check-outline" size={28} color={BG} />
-            <Text style={styles.actionLabel}>Support</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Related / Weather + Time tiles */}
-        <Text style={styles.sectionTitle}>Related</Text>
-        <View style={styles.twoCol}>
-          <View style={styles.leftCol}>
-            <TouchableOpacity style={styles.largeTile} onPress={go('WeatherDetails')}>
-              <MaterialCommunityIcons name="weather-lightning-rainy" size={38} color={BG} />
-              <Text style={styles.largeTitle}>THUNDERSTORM</Text>
-              <Text style={styles.largeSubtitle}>Weather Advisory</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.rightCol}>
-            <TouchableOpacity style={styles.smallTile} onPress={() => {}}>
-              <Text style={styles.bigTime}>{hhmmss}</Text>
-              <Text style={styles.smallCaption}>TIME</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.smallTile} onPress={go('FloodStats')}>
-              <MaterialCommunityIcons name="flood" size={24} color={BG} />
-              <Text style={styles.smallCaption}>FLOOD STATISTICS</Text>
-            </TouchableOpacity>
+          <View style={styles.nameBlock}>
+            {loading ? (
+              <ActivityIndicator size="small" color={PRIMARY} />
+            ) : (
+              <>
+                <Text style={styles.greeting}>Good day,</Text>
+                <Text numberOfLines={1} ellipsizeMode="tail" style={styles.name}>
+                  {userName ?? 'Farmer'}
+                </Text>
+              </>
+            )}
           </View>
         </View>
 
-        <View style={{ height: 120 }} />
-      </ScrollView>
+        <TouchableOpacity
+          style={styles.advisoryCard}
+          onPress={goAdvisory}
+          activeOpacity={0.9}
+        >
+          <View style={styles.advisoryLeft}>
+            <MaterialCommunityIcons name="book-open-page-variant" size={28} color={PRIMARY} />
+          </View>
+
+          <View style={styles.advisoryBody}>
+            <Text style={styles.advisoryTitle}>Government Advisory</Text>
+            <Text style={styles.advisorySub}>
+              Latest weather & crop advisories tailored for your area. Tap to read.
+            </Text>
+          </View>
+
+          <View style={styles.advisoryCta}>
+            <Text style={styles.ctaText}>Open</Text>
+          </View>
+        </TouchableOpacity>
+
+        <View style={{ flex: 1 }} />
+
+      </View>
 
       <BottomBar />
     </SafeAreaView>
@@ -180,44 +139,98 @@ export default function FarmerDashboardScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFF' },
-  container: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 0 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  greet: { fontSize: 16, color: MUTED, fontWeight: '700' },
-  user: { fontSize: 28, fontWeight: '900', color: TXT },
-  headerRight: { alignItems: 'flex-end' },
-  clock: { fontSize: 16, fontWeight: '700', color: TXT },
-  notifyBtn: { marginTop: 8, backgroundColor: '#F6F7FB', padding: 8, borderRadius: 10 },
+  safe: { flex: 1, backgroundColor: BG },
+  container: {
+    padding: 20,
+    paddingTop: 28,
+    flex: 1,
+  },
 
-  banner: {
-    marginTop: 18,
-    backgroundColor: BG,
-    borderRadius: 14,
-    padding: 18,
+  // top card with avatar + name
+  topCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    overflow: 'hidden',
+    backgroundColor: CARD,
+    padding: 16,
+    borderRadius: 14,
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  bannerTitle: { color: '#FFF', fontSize: 18, fontWeight: '900' },
-  bannerSub: { color: '#EDEBFF', marginTop: 6 },
-  bannerCta: { marginTop: 12, backgroundColor: '#33C2FF', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-  bannerCtaText: { color: '#FFF', fontWeight: '800' },
-  bannerArt: { width: 110, height: 110, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.12)' },
-  advisoryBtn: { marginTop: 10, flexDirection: 'row', alignItems: 'center', padding: 8, backgroundColor: '#FFF', alignSelf: 'flex-start', borderRadius: 8 },
-  advisoryBtnText: { marginLeft: 8, fontWeight: '800', color: BG },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: PRIMARY,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  avatarText: {
+    color: '#fff',
+    fontWeight: '900',
+    fontSize: 22,
+  },
+  nameBlock: {
+    flex: 1,
+  },
+  greeting: {
+    color: MUTED,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  name: {
+    marginTop: 4,
+    fontSize: 24,
+    fontWeight: '900',
+    color: '#0F1724',
+  },
 
-  sectionTitle: { marginTop: 22, fontSize: 18, fontWeight: '800', color: TXT },
-  actionsRow: { flexDirection: 'row', marginTop: 12, justifyContent: 'space-between' },
-  actionCard: { flex: 1, marginRight: 10, backgroundColor: CARD, borderRadius: 12, padding: 12, alignItems: 'center' },
-  actionLabel: { marginTop: 8, fontWeight: '800', color: BG },
-
-  twoCol: { flexDirection: 'row', marginTop: 14 },
-  leftCol: { flex: 1, marginRight: 12 },
-  rightCol: { width: '40%', justifyContent: 'space-between' },
-  largeTile: { backgroundColor: '#5E9AA8', borderRadius: 12, padding: 16, height: 200, justifyContent: 'flex-end' },
-  largeTitle: { color: BG, fontSize: 18, fontWeight: '900' },
-  largeSubtitle: { color: BG, fontWeight: '700', marginTop: 4 },
-  smallTile: { backgroundColor: '#F7F8FB', borderRadius: 12, padding: 12, height: 96, alignItems: 'center', justifyContent: 'center' },
-  bigTime: { fontSize: 20, fontWeight: '900', color: BG },
-  smallCaption: { marginTop: 6, fontSize: 12, fontWeight: '700', color: '#2F1F48' },
+  // advisory card
+  advisoryCard: {
+    marginTop: 18,
+    backgroundColor: '#FEFFFF',
+    borderRadius: 12,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  advisoryLeft: {
+    width: 52,
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: '#E6FFFD',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  advisoryBody: {
+    flex: 1,
+  },
+  advisoryTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#072D2D',
+  },
+  advisorySub: {
+    marginTop: 4,
+    fontSize: 13,
+    color: MUTED,
+    fontWeight: '700',
+  },
+  advisoryCta: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: PRIMARY,
+  },
+  ctaText: {
+    color: '#fff',
+    fontWeight: '900',
+  },
 });
