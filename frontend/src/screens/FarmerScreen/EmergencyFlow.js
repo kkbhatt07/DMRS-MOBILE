@@ -10,6 +10,7 @@ import {
   Alert,
   Platform,
   Animated,
+  Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -37,6 +38,8 @@ const TILES = [
   // { key: "forestfire", label: "Forest Fire" },
 ];
 
+// change this number to whatever you want to dial
+const SOS_NUMBER = "9953367377";
 
 function DisasterTile({ label, iconCfg, selected, onPress }) {
   const IconLib = iconCfg?.lib || Ionicons;
@@ -62,6 +65,21 @@ export const EmergencyScreen = ({ navigation }) => {
   const holdSec = Math.max(0, 3 - Math.floor(holdMs / 1000));
   const canHold = !!selected;
 
+  const openDialer = async (number) => {
+    const url = `tel:${number}`;
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (!supported) {
+        Alert.alert("Cannot open dialer", "Your device does not support phone calls from this app.");
+        return;
+      }
+      await Linking.openURL(url);
+    } catch (err) {
+      console.warn("Failed to open dialer:", err);
+      Alert.alert("Error", "Unable to open phone dialer.");
+    }
+  };
+
   const startHold = () => {
     if (!canHold) {
       Alert.alert("Select emergency type", "Please pick the type of emergency first.");
@@ -78,6 +96,9 @@ export const EmergencyScreen = ({ navigation }) => {
       if (d >= 3000) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
+        // open phone dialer with SOS number
+        openDialer(SOS_NUMBER);
+        // optionally still show your CallingEmergency screen in-app
         navigation.navigate("CallingEmergency", { type: selected });
       }
     }, 100);

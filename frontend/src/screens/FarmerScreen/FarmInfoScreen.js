@@ -22,20 +22,21 @@ import SelectModal from "../../components/SelectModal";
 import PhotoRow from "../../components/PhotoRow";
 import BottomBar from "../../components/BottomBar";
 import SuccessPopup from "../../components/SuccessPopup";
-import FeedbackModal from "../../components/FeedbackModal";
 import { BG, GREEN, TEXT, RADIUS, BORDER, MUTED } from "../../theme";
 import { usePhotos } from "../../state/PhotosContext";
 import axios from "axios";
 import { BASE_URL } from "../../utils/constant";
 
 /**
- * Merged Farm + Farmer flow
- * - Stepper UI: Step 1 (Farm) -> Step 2 (Farmer)
- * - Improved card styling, icons, progress bar
- * - Submits once (both sections) using same multipart + fallback logic
+ * Merged Farm + Farmer flow (modified)
+ * - Farmer card removed
+ * - After successful submit navigate back (previous screen)
+ * - Crops damaged dropdown splits comma-separated fetched values
+ * - Photo submission is mandatory
+ * - Feedback modal removed
  */
 
-const CROPS = [
+const DEFAULT_CROPS = [
   { label: "Wheat", value: "Wheat" },
   { label: "Rice", value: "Rice" },
   { label: "Maize", value: "Maize" },
@@ -53,7 +54,7 @@ const SUPPORTS = [
   { label: "Visit", value: "visit" },
   { label: "Phone Call", value: "phone_call" },
 ];
-const SURVEYS = [
+const DEFAULT_SURVEYS = [
   { label: "Survey 01", value: "1" },
   { label: "Survey 02", value: "2" },
   { label: "Survey 03", value: "3" },
@@ -79,7 +80,7 @@ export default function FarmFarmerScreen({ navigation, route }) {
   const incident = incidentState;
   const incidentTitle = incidentTitleState;
 
-  // stepper state: 0 = Farm, 1 = Farmer
+  // stepper state: kept but unused (always farm-only)
   const [step, setStep] = useState(0);
 
   // farm form
@@ -94,7 +95,6 @@ export default function FarmFarmerScreen({ navigation, route }) {
   // submission state
   const [submitting, setSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
 
   // farmer data (fetched or local)
   const [fetchedFarmer, setFetchedFarmer] = useState(null);
@@ -294,16 +294,63 @@ export default function FarmFarmerScreen({ navigation, route }) {
 
   const displayedName = extractCandidateNameOrId(fetchedFarmer) || extractCandidateNameOrId(localUser) || "Farmer";
 
-  // ---------- validation for step navigation ----------
-  const canProceedToFarmer = () => {
-    // require at least one farm photo or crop chosen
-    if ((farmPhotos || []).length === 0 && !crop) return false;
+  // ---------- validation for submission ----------
+  const canSubmit = () => {
+    // photo submission mandatory: require at least one farm photo
+    if (!Array.isArray(farmPhotos) || farmPhotos.length === 0) return false;
     return true;
   };
+
+  // ---------- prepare dropdown options using fetchedFarmer if present ----------
+  const cropOptions = useMemo(() => {
+    const f = fetchedFarmer;
+    if (!f) return DEFAULT_CROPS;
+    // if farmer has array of crops
+    if (Array.isArray(f.crop) && f.crop.length > 0) {
+      return f.crop.map((c) => ({ label: String(c), value: String(c) }));
+    }
+    // if single crop string, possibly comma-separated -> split
+    if (typeof f.crop === "string" && f.crop.trim().length > 0) {
+      const parts = f.crop
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const unique = Array.from(new Set(parts));
+      if (unique.length > 0) return unique.map((c) => ({ label: String(c), value: String(c) }));
+      return [{ label: f.crop, value: f.crop }];
+    }
+    return DEFAULT_CROPS;
+  }, [fetchedFarmer]);
+
+  const surveyOptions = useMemo(() => {
+    const f = fetchedFarmer;
+    const s = f?.survey_no ?? f?.survey;
+    if (!s) return DEFAULT_SURVEYS;
+    // if it's an array
+    if (Array.isArray(s) && s.length > 0) {
+      return s.map((v) => ({ label: String(v), value: String(v) }));
+    }
+    // single value (string or number) -> if comma-separated, split as well
+    if (typeof s === "string" && s.includes(",")) {
+      const parts = s
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const unique = Array.from(new Set(parts));
+      if (unique.length > 0) return unique.map((v) => ({ label: String(v), value: String(v) }));
+    }
+    return [{ label: String(s), value: String(s) }];
+  }, [fetchedFarmer]);
 
   // ---------- final submit (single unified submit) ----------
   const onFinalSubmit = async () => {
     if (submitting) return;
+
+    if (!canSubmit()) {
+      Alert.alert("Complete farm details", "Please add at least one farm photo before submitting.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -370,8 +417,9 @@ export default function FarmFarmerScreen({ navigation, route }) {
       setShowSuccess(true);
       setTimeout(() => {
         setShowSuccess(false);
-        setShowFeedback(true);
         setSubmitting(false);
+        // NAVIGATE BACK after successful creation
+        navigation.goBack();
       }, 900);
     } catch (err) {
       console.error("multipart submission failed:", err?.message || err);
@@ -422,8 +470,9 @@ export default function FarmFarmerScreen({ navigation, route }) {
         setShowSuccess(true);
         setTimeout(() => {
           setShowSuccess(false);
-          setShowFeedback(true);
           setSubmitting(false);
+          // NAVIGATE BACK after successful creation (fallback)
+          navigation.goBack();
         }, 900);
       } catch (err2) {
         console.error("Fallback submission also failed:", err2?.response ?? err2);
@@ -440,8 +489,8 @@ export default function FarmFarmerScreen({ navigation, route }) {
   // UI actions
   const goNext = () => {
     if (step === 0) {
-      if (!canProceedToFarmer()) {
-        Alert.alert("Complete farm details", "Please add a farm photo or select the damaged crop to continue.");
+      if (!canSubmit()) {
+        Alert.alert("Complete farm details", "Please add at least one farm photo before continuing.");
         return;
       }
       setStep(1);
@@ -473,12 +522,10 @@ export default function FarmFarmerScreen({ navigation, route }) {
       />
 
       <View style={styles.container}>
-        {/* top stepper */}
+        {/* top stepper (kept visually but only farm is used) */}
         <View style={styles.stepHeader}>
           <View style={styles.stepsRow}>
-            <StepPill index={0} label="Farm" active={step === 0} />
-            <View style={styles.stepSeparator} />
-            <StepPill index={1} label="Farmer" active={step === 1} />
+            <StepPill index={0} label="Farm" active={true} />
           </View>
 
           <View style={styles.progressBarBg}>
@@ -488,13 +535,13 @@ export default function FarmFarmerScreen({ navigation, route }) {
 
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }}>
           {/* Farm Card */}
-          <View style={[styles.card, step !== 0 && styles.cardDim]}>
+          <View style={[styles.card]}>
             <View style={styles.cardHeader}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <MaterialIcons name="tractor" size={20} />
-                <Text style={styles.cardTitle}> Farm information</Text>
+                <Text style={styles.cardTitle}> Disaster information</Text>
               </View>
-              <Text style={styles.cardSubtitle}>Photos, crop & severity</Text>
+              {/* <Text style={styles.cardSubtitle}>Photos, crop & severity</Text> */}
             </View>
 
             <View style={{ height: 12 }} />
@@ -503,80 +550,30 @@ export default function FarmFarmerScreen({ navigation, route }) {
 
             <View style={{ height: 12 }} />
 
-            {fetchedFarmer?.crop ? (
-              <View style={styles.fixedField}>
-                <Text style={styles.fixedLabel}>Crop damaged</Text>
-                <Text style={styles.fixedValue}>{fetchedFarmer.crop}</Text>
-              </View>
-            ) : (
-              <SelectModal label="Crops damaged" placeholder="Select Crop" options={CROPS} value={crop} onChange={setCrop} />
-            )}
+            {/* Use fetchedFarmer crop(s) as options if available (splits comma-separated values) */}
+            <SelectModal label="Crops damaged" placeholder="Select Crop" options={cropOptions} value={crop} onChange={setCrop} />
 
             <View style={{ height: 10 }} />
             <SelectModal label="Extremity" placeholder="Select extremity" options={EXTREMITIES} value={ext} onChange={setExt} />
             <View style={{ height: 10 }} />
             <SelectModal label="Support Required" placeholder="Choose Support Type" options={SUPPORTS} value={sup} onChange={setSup} />
             <View style={{ height: 10 }} />
-            {fetchedFarmer?.survey_no || fetchedFarmer?.survey ? (
-              <View style={localStyles.fixedField}>
-                <Text style={localStyles.fixedLabel}>Survey Number</Text>
-                <Text style={localStyles.fixedValue}>{fetchedFarmer.survey_no ?? fetchedFarmer.survey}</Text>
-              </View>
-            ) : (
-              <SelectModal label="Survey Number" placeholder="Choose Survey Number" options={SURVEYS} value={srv} onChange={setSrv} />
-            )}
 
-            {step === 0 ? (
-              <View style={{ marginTop: 18 }}>
-                <TouchableOpacity style={[styles.ctaPrimary, { alignSelf: "stretch" }]} onPress={goNext}>
-                  <Text style={styles.ctaPrimaryText}>Next — Farmer details</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-          </View>
+            {/* Use fetchedFarmer survey number(s) as options if available */}
+            <SelectModal label="Survey Number" placeholder="Choose Survey Number" options={surveyOptions} value={srv} onChange={setSrv} />
 
-          {/* Farmer Card */}
-          <View style={[styles.card, step !== 1 && styles.cardDim]}>
-            <View style={styles.cardHeader}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <MaterialIcons name="account" size={20} />
-                <Text style={styles.cardTitle}> Farmer information</Text>
-              </View>
-              <Text style={styles.cardSubtitle}>Farmer photos & identity</Text>
-            </View>
-
-            <View style={{ height: 12 }} />
-
-            <PhotoRow photos={farmerPhotos} setPhotos={setFarmerPhotos} onPressPhoto={onPressFarmerPhoto} />
-
-            <View style={{ height: 10 }} />
-            <View style={styles.metaRow}>
-              <View>
-                <Text style={styles.metaLabel}>Name</Text>
-                <Text style={styles.metaValue}>{displayedName}</Text>
-              </View>
-              <View>
-                <Text style={styles.metaLabel}>Survey</Text>
-                <Text style={styles.metaValue}>{srv ?? "-"}</Text>
-              </View>
-            </View>
-
-            <View style={{ height: 14 }} />
-
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <TouchableOpacity style={[styles.ctaSecondary]} onPress={() => setStep(0)}>
-                <MaterialIcons name="arrow-left" size={18} />
-                <Text style={styles.ctaSecondaryText}>Back</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.ctaPrimary, submitting && { opacity: 0.6 }]}
-                onPress={onFinalSubmit}
-                disabled={submitting}
-              >
-                <Text style={styles.ctaPrimaryText}>{submitting ? "Submitting..." : "Submit report"}</Text>
-              </TouchableOpacity>
-            </View>
+            <View style={{ height: 18 }} />
+            <TouchableOpacity
+              style={[
+                styles.ctaPrimary,
+                submitting && { opacity: 0.6 },
+                (!Array.isArray(farmPhotos) || farmPhotos.length === 0) && { opacity: 0.5 },
+              ]}
+              onPress={onFinalSubmit}
+              disabled={submitting || !Array.isArray(farmPhotos) || farmPhotos.length === 0}
+            >
+              <Text style={styles.ctaPrimaryText}>{submitting ? "Submitting..." : "Submit report"}</Text>
+            </TouchableOpacity>
           </View>
 
           <View style={{ height: 36 }} />
@@ -585,7 +582,6 @@ export default function FarmFarmerScreen({ navigation, route }) {
 
       <BottomBar />
       <SuccessPopup visible={showSuccess} ticket={ticketId} />
-      <FeedbackModal visible={showFeedback} onClose={() => setShowFeedback(false)} />
     </SafeAreaView>
   );
 }
