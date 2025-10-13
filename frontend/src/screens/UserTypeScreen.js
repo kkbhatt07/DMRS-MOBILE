@@ -8,7 +8,7 @@ export default function UserTypeScreen({ navigation }) {
 
   const roles = [
     { key: "farmer", label: "Farmer", icon: "leaf-outline" },
-    { key: "sahayak", label: "State Assessor", icon: "business-outline" },
+    { key: "sahayak", label: "State Assessor (Talathi/Patwari)", icon: "business-outline" },
     { key: "admin", label: "State Admin", icon: "shield-checkmark-outline" }, // ✅ New role
   ];
 
@@ -18,7 +18,7 @@ export default function UserTypeScreen({ navigation }) {
     } else if (role === "sahayak") {
       navigation.navigate("StateLogin", { role });
     } else if (role === "admin") {
-      navigation.navigate("AdminHome", { role }); // ✅ Make sure "AdminLogin" screen exists
+      navigation.navigate("AdminLogin", { role }); // ✅ Make sure "AdminLogin" screen exists
     }
   };
 

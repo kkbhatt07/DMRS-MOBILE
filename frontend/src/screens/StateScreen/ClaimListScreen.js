@@ -1,3 +1,4 @@
+// ClaimListScreen_NoLibs.js
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import {
   View,
@@ -8,10 +9,38 @@ import {
   ActivityIndicator,
   TextInput,
   RefreshControl,
+  Dimensions,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-const API_URL = "http://10.128.115.253:8000/api/v1/claims";
+const API_URL = "http://10.123.20.253:8000/api/v1/claims";
+const SCREEN_WIDTH = Dimensions.get("window").width;
+
+// Simple segmented horizontal bar using plain Views (no libs)
+function SegmentedBar({ segments = [], height = 20, borderRadius = 8 }) {
+  const total = segments.reduce((s, x) => s + (x.value || 0), 0) || 1;
+  return (
+    <View style={[{ width: "100%", height, borderRadius, overflow: "hidden", backgroundColor: "#f3f4f6" }]}>
+      <View style={{ flexDirection: "row", height: "100%" }}>
+        {segments.map((seg, i) => {
+          const widthPercent = (seg.value / total) * 100;
+          // if value is 0, render a zero-width container to avoid flex issues
+          return (
+            <View
+              key={seg.name + i}
+              style={{
+                width: `${widthPercent}%`,
+                backgroundColor: seg.color,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 export default function ClaimListScreen({ navigation }) {
   const [claims, setClaims] = useState([]);
@@ -24,18 +53,14 @@ export default function ClaimListScreen({ navigation }) {
 
   useEffect(() => {
     fetchClaims();
-    // cleanup on unmount
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
     };
   }, []);
 
-  // debounce search: 300ms
   useEffect(() => {
     if (debounceTimer) clearTimeout(debounceTimer);
-    const t = setTimeout(() => {
-      applyFilter(query);
-    }, 300);
+    const t = setTimeout(() => applyFilter(query), 300);
     setDebounceTimer(t);
     return () => clearTimeout(t);
   }, [query]);
@@ -87,6 +112,28 @@ export default function ClaimListScreen({ navigation }) {
     if (isNaN(date)) return "";
     return date.toLocaleDateString() + " " + date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
+
+  // derive counts for segmented bar / legend
+  const statusCounts = useMemo(() => {
+    const counts = { approved: 0, pending: 0, rejected: 0 };
+    (claims || []).forEach((c) => {
+      const s = (c.status ?? c.claimStatus ?? "").toString().toLowerCase();
+      if (s.includes("resolve") || s.includes("approved") || s.includes("completed")) counts.approved += 1;
+      else if (s.includes("pending") || s.includes("submitted") || s.includes("open")) counts.pending += 1;
+      else if (s.includes("reject") || s.includes("rejected") || s.includes("denied")) counts.rejected += 1;
+      else counts.pending += 1; // unknown -> pending bucket
+    });
+    return counts;
+  }, [claims]);
+
+  const segments = useMemo(() => {
+    const { approved, pending, rejected } = statusCounts;
+    return [
+      { name: `Approved`, value: approved, color: "#16a34a", label: `Approved (${approved})` },
+      { name: `Pending`, value: pending, color: "#f59e0b", label: `Pending (${pending})` },
+      { name: `Rejected`, value: rejected, color: "#ef4444", label: `Rejected (${rejected})` },
+    ];
+  }, [statusCounts]);
 
   const renderClaim = ({ item }) => {
     const id = item._id ?? item.id ?? "N/A";
@@ -143,11 +190,31 @@ export default function ClaimListScreen({ navigation }) {
   const keyExtractor = (item, idx) => (item._id ?? item.id ?? idx.toString());
 
   const header = useMemo(() => {
+    const total = segments.reduce((s, x) => s + x.value, 0);
     return (
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={styles.headerTitle}>Claims</Text>
           <Text style={styles.headerCount}>{filtered.length} results</Text>
+        </View>
+
+        <View style={styles.chartWrap}>
+          <View style={{ width: "100%" }}>
+            <SegmentedBar segments={segments} height={22} />
+            <View style={styles.legendRow}>
+              <View style={styles.legendLeft}>
+                {segments.map((s) => (
+                  <View key={s.name} style={styles.legendItem}>
+                    <View style={[styles.legendColor, { backgroundColor: s.color }]} />
+                    <Text style={styles.legendText}>{s.label}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.legendRight}>
+                <Text style={styles.totalText}>Total: {total}</Text>
+              </View>
+            </View>
+          </View>
         </View>
 
         <View style={styles.searchRow}>
@@ -175,11 +242,11 @@ export default function ClaimListScreen({ navigation }) {
         </View>
       </View>
     );
-  }, [query, filtered.length]);
+  }, [query, filtered.length, segments]);
 
   if (loading && !refreshing) {
     return (
-      <View style={styles.center}>
+      <View style={styles.centerLoading}>
         <ActivityIndicator size="large" color="#0066cc" />
         <Text style={{ marginTop: 12, color: "#666" }}>Loading claims…</Text>
       </View>
@@ -209,17 +276,21 @@ export default function ClaimListScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    marginBottom: 12,
-  },
-  headerTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
+  header: { marginBottom: 12 },
+  headerTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
   headerTitle: { fontSize: 22, fontWeight: "800", color: "#1f2937" },
   headerCount: { color: "#6b7280", fontWeight: "600" },
+
+  chartWrap: { marginBottom: 10 },
+
+  legendRow: { flexDirection: "row", marginTop: 8, alignItems: "center", justifyContent: "space-between" },
+  legendLeft: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  legendRight: { paddingHorizontal: 6 },
+  totalText: { fontSize: 12, color: "#666", fontWeight: "600" },
+
+  legendItem: { flexDirection: "row", alignItems: "center", marginRight: 12, marginBottom: 6 },
+  legendColor: { width: 12, height: 12, borderRadius: 3, marginRight: 6 },
+  legendText: { fontSize: 12, color: "#333" },
 
   searchRow: { flexDirection: "row", alignItems: "center" },
   searchBox: {
@@ -232,12 +303,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   searchInput: { flex: 1, fontSize: 14, color: "#111827" },
-  refreshBtn: {
-    backgroundColor: "#0066cc",
-    marginLeft: 10,
-    padding: 10,
-    borderRadius: 10,
-  },
+  refreshBtn: { backgroundColor: "#0066cc", marginLeft: 10, padding: 10, borderRadius: 10 },
 
   card: {
     flexDirection: "row",
@@ -253,23 +319,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
   },
   left: { marginRight: 12 },
-  iconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: "#0066cc",
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: "#0066cc", justifyContent: "center", alignItems: "center" },
   center: { flex: 1 },
   idRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   claimId: { fontSize: 13, fontWeight: "800", color: "#111827" },
-  statusPill: {
-    marginLeft: 15,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
+  statusPill: { marginLeft: 15, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   statusText: { color: "#fff", fontWeight: "700", fontSize: 12, textTransform: "capitalize" },
   statusResolved: { backgroundColor: "#16a34a" },
   statusPending: { backgroundColor: "#f59e0b" },
@@ -281,18 +335,11 @@ const styles = StyleSheet.create({
 
   right: { marginLeft: 12 },
 
-  centerText: { color: "#6b7280" },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
-
   emptyBox: { marginTop: 60, alignItems: "center" },
   emptyTitle: { fontSize: 18, color: "#444", marginTop: 10, fontWeight: "700" },
   emptySub: { color: "#777", marginTop: 6, textAlign: "center", paddingHorizontal: 24 },
-  retryBtn: {
-    marginTop: 14,
-    backgroundColor: "#0066cc",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
+  retryBtn: { marginTop: 14, backgroundColor: "#0066cc", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
   retryText: { color: "#fff", fontWeight: "700" },
+
+  centerLoading: { flex: 1, justifyContent: "center", alignItems: "center" },
 });

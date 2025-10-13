@@ -3,19 +3,14 @@ import { View, Text, ScrollView, TextInput, Image, TouchableOpacity, Alert, Acti
 import axios from 'axios';
 import { useRoute, useNavigation, useIsFocused } from '@react-navigation/native';
 
-// React Native ClaimInfo screen (mirrors web ClaimInfo.jsx)
-// - Uses same LAN API endpoints
-// - Tries primary claim GET then top-level moved collections if not found
-// - Posts to /claims/:id/approve and /claims/:id/reject
-// - Shows photos, farmer/ticket info, movedInfo and allows opening moved collection via Linking
+// ClaimInfoScreen - shows claim details, photos and allows approving/rejecting (only when pending)
+// After approve/reject it navigates back to AdminHome
 
-const BASE = 'http://10.128.115.253:8000/api/v1';
+const BASE = 'http://10.123.20.253:8000/api/v1';
 const CLAIM_API_URL = `${BASE}/claims`;
 const TICKET_API_URL = `${BASE}/tickets`;
 const TOP_APPROVED = `${BASE}/approvedclaims`;
 const TOP_REJECTED = `${BASE}/rejectedclaims`;
-const CLAIMS_APPROVED = `${CLAIM_API_URL}/approved`;
-const CLAIMS_REJECTED = `${CLAIM_API_URL}/rejected`;
 
 export default function ClaimInfoScreen() {
   const route = useRoute();
@@ -74,7 +69,7 @@ export default function ClaimInfoScreen() {
     setError(null);
 
     try {
-      // 1) primary
+      // try primary
       try {
         const url = `${CLAIM_API_URL}/${encodeURIComponent(claimId)}`;
         const res = await axios.get(url);
@@ -102,7 +97,7 @@ export default function ClaimInfoScreen() {
         console.warn('Primary claim fetch failed; trying moved collections', errPrimary?.message ?? errPrimary);
       }
 
-      // 2) moved
+      // try moved collections
       const movedResult = await tryFetchMovedById(claimId);
       if (movedResult && movedResult.doc) {
         setClaim(movedResult.doc);
@@ -177,7 +172,7 @@ export default function ClaimInfoScreen() {
     if (newStatus === 'rejected' && curStatus === 'rejected') { Alert.alert('Info', 'This claim is already rejected.'); return; }
 
     const ok = await new Promise((res) => {
-      Alert.alert('Confirm', `Are you sure you want to mark this claim as "${newStatus}"?`, [
+      Alert.alert('Confirm', `Are you sure you want to mark this claim as \"${newStatus}\"?`, [
         { text: 'Cancel', style: 'cancel', onPress: () => res(false) },
         { text: 'Yes', onPress: () => res(true) },
       ]);
@@ -206,7 +201,6 @@ export default function ClaimInfoScreen() {
         setClaim(movedDoc);
         const col = newStatus === 'approved' ? 'approvedclaims' : 'rejectedclaims';
         setMovedInfo({ collection: col, id: movedDoc._id ?? movedDoc.id ?? returnedId });
-        // optionally scroll or focus
       } else {
         setClaim((prev) => ({ ...(prev ?? {}), status: newStatus, reviewer_remarks: remarks }));
         const col = newStatus === 'approved' ? 'approvedclaims' : 'rejectedclaims';
@@ -215,6 +209,12 @@ export default function ClaimInfoScreen() {
 
       const message = moveData?.message ?? moveData?.detail ?? `Claim ${newStatus}.`;
       Alert.alert('Success', String(message));
+
+      try {
+        navigation.replace ? navigation.replace('AdminHome') : navigation.navigate('AdminHome');
+      } catch (navErr) {
+        console.warn('Navigation to AdminHome failed:', navErr);
+      }
     } catch (err) {
       console.error('updateClaimStatus error:', err);
       Alert.alert('Action failed', String(err?.message ?? 'Failed to update claim.'));
@@ -235,29 +235,8 @@ export default function ClaimInfoScreen() {
     await updateClaimStatus('rejected');
   };
 
-  const openMovedLink = async () => {
-    if (!movedInfo) return;
-    const topUrl = `${BASE}/${movedInfo.collection}/${encodeURIComponent(movedInfo.id)}`;
-    const claimsPath = movedInfo.collection === 'approvedclaims'
-      ? `${CLAIM_API_URL}/approved/${encodeURIComponent(movedInfo.id)}`
-      : `${CLAIM_API_URL}/rejected/${encodeURIComponent(movedInfo.id)}`;
-
-    try {
-      // try top-level first
-      await axios.get(topUrl);
-      Linking.openURL(topUrl);
-      return;
-    } catch (e) { console.warn('top-level moved GET failed:', e?.message ?? e); }
-
-    try {
-      await axios.get(claimsPath);
-      Linking.openURL(claimsPath);
-      return;
-    } catch (e2) { console.warn('claims-style moved GET failed:', e2?.message ?? e2); }
-
-    // fallback open topUrl
-    Linking.openURL(topUrl);
-  };
+  const safeDate = (d) => { try { return d ? new Date(d).toLocaleString() : '—'; } catch { return String(d); } };
+  const curStatus = (claim?.status ?? '').toString().toLowerCase();
 
   if (loading) return (
     <View style={styles.center}><ActivityIndicator size="large"/></View>
@@ -274,9 +253,6 @@ export default function ClaimInfoScreen() {
     </View>
   );
 
-  const safeDate = (d) => { try { return d ? new Date(d).toLocaleString() : '—'; } catch { return String(d); } };
-  const curStatus = (claim?.status ?? '').toString().toLowerCase();
-
   return (
     <View style={styles.page}>
       <View style={styles.header}>
@@ -288,16 +264,20 @@ export default function ClaimInfoScreen() {
       <ScrollView contentContainerStyle={styles.contentWrap}>
         <View style={styles.claimCard}>
           <View style={styles.claimTop}>
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.kicker}>Claim</Text>
-              <Text style={styles.claimId}>#{safeText(claim._id ?? claim.id)}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={styles.claimId}>#{safeText(claim._id ?? claim.id)}</Text>
+                {/* Processed badge */}
+                {curStatus === 'approved' && <View style={[styles.processedBadge, { backgroundColor: '#d1fae5', borderColor: '#10b981' }]}><Text style={[styles.processedBadgeText, { color: '#065f46' }]}>✅ Approved</Text></View>}
+                {curStatus === 'rejected' && <View style={[styles.processedBadge, { backgroundColor: '#fee2e2', borderColor: '#ef4444' }]}><Text style={[styles.processedBadgeText, { color: '#991b1b' }]}>❌ Rejected</Text></View>}
+              </View>
               <View style={styles.metaRow}>
                 <View style={styles.badge}><Text>{safeText(claim.disaster_type ?? claim.disaster ?? 'Disaster')}</Text></View>
               </View>
             </View>
             <View style={styles.actionsTop}>
-              {/* <TouchableOpacity onPress={() => Linking.openURL(`${CLAIM_API_URL}/${encodeURIComponent(claim._id ?? claim.id)}/pdf`)} style={styles.ghostBtn}><Text>PDF</Text></TouchableOpacity> */}
-              <TouchableOpacity onPress={() => Alert.alert('Raw JSON', JSON.stringify(claim, null, 2))} style={styles.primaryBtn}><Text style={{ color: '#fff' }}>View JSON</Text></TouchableOpacity>
+              {/* <TouchableOpacity onPress={() => Alert.alert('Raw JSON', JSON.stringify(claim, null, 2))} style={styles.primaryBtn}><Text style={{ color: '#fff' }}>View JSON</Text></TouchableOpacity> */}
             </View>
           </View>
 
@@ -330,18 +310,20 @@ export default function ClaimInfoScreen() {
               editable={!actionLoading}
             />
 
-            <View style={{ flexDirection: 'row', marginTop: 12, alignItems: 'center' }}>
-              <TouchableOpacity onPress={handleApprove} disabled={actionLoading || curStatus === 'approved'} style={[styles.approveBtn, (actionLoading||curStatus==='approved') && { opacity: 0.6 }]}>
-                <Text style={{ color: '#fff' }}>{actionLoading ? 'Processing...' : (curStatus === 'approved' ? 'Already approved' : 'Approve Claim')}</Text>
-              </TouchableOpacity>
+            {/* Only show approve/reject when NOT already approved or rejected */}
+            {!(curStatus === 'approved' || curStatus === 'rejected') && (
+              <View style={{ flexDirection: 'row', marginTop: 12, alignItems: 'center' }}>
+                <TouchableOpacity onPress={handleApprove} disabled={actionLoading} style={[styles.approveBtn, actionLoading && { opacity: 0.6 }]}>
+                  <Text style={{ color: '#fff' }}>{actionLoading ? 'Processing...' : 'Approve Claim'}</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity onPress={handleReject} disabled={actionLoading || curStatus === 'rejected'} style={[styles.rejectBtn, (actionLoading||curStatus==='rejected') && { opacity: 0.6 }]}>
-                {/* <Text style={{ color: '#fff' }}>{actionLoading ? 'Processing...' : (curStatus === 'rejected' ? 'Already rejected' : 'Reject Claim')}</Text> */}
-              </TouchableOpacity>
+                <TouchableOpacity onPress={handleReject} disabled={actionLoading} style={[styles.rejectBtn, actionLoading && { opacity: 0.6 }]}>
+                  <Text style={{ color: '#fff' }}>{actionLoading ? 'Processing...' : 'Reject Claim'}</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => setRemarks('')} style={styles.smallBtn}><Text>Clear</Text></TouchableOpacity>
-
-            </View>
+                <TouchableOpacity onPress={() => setRemarks('')} style={styles.smallBtn}><Text>Clear</Text></TouchableOpacity>
+              </View>
+            )}
 
             {movedInfo && (
               <View ref={movedRef} style={{ marginTop: 12 }}>
@@ -407,7 +389,6 @@ const styles = StyleSheet.create({
   badge: { backgroundColor: '#fff7ed', padding: 6, borderRadius: 999 },
   actionsTop: { flexDirection: 'row', gap: 8 },
   primaryBtn: { backgroundColor: '#0ea5a4', padding: 8, borderRadius: 8 },
-  ghostBtn: { borderWidth: 1, borderColor: '#e6eef7', padding: 8, borderRadius: 8, marginRight: 8 },
   section: { marginTop: 12 },
   sectionTitle: { fontWeight: '700', marginBottom: 8 },
   grid: { },
@@ -415,11 +396,13 @@ const styles = StyleSheet.create({
   gridValue: { fontWeight: '600', marginBottom: 6 },
   textarea: { backgroundColor: '#fff', borderColor: '#e6e9ee', borderWidth: 1, padding: 10, borderRadius: 8, minHeight: 88, textAlignVertical: 'top' },
   approveBtn: { backgroundColor: '#10b981', padding: 10, borderRadius: 8, marginRight: 8 },
-//   rejectBtn: { backgroundColor: '#ef4444', padding: 10, borderRadius: 8, marginRight: 8 },
+  rejectBtn: { backgroundColor: '#ef4444', padding: 10, borderRadius: 8, marginRight: 8 },
   smallBtn: { padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#e6e9ee', backgroundColor: '#fff' },
   gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   galleryImage: { width: 160, height: 110, borderRadius: 8, marginRight: 8, marginBottom: 8, backgroundColor: '#eee' },
   empty: { color: '#6b7280' },
   sideCard: { backgroundColor: '#fff', padding: 12, borderRadius: 12, marginTop: 12 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  processedBadge: { marginLeft: 10, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 999, borderWidth: 1 },
+  processedBadgeText: { fontWeight: '700' },
 });

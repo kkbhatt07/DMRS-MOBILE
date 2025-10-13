@@ -1,7 +1,7 @@
 // src/api/survey.js
 import axios from "axios";
 
-const API_URL = "http://10.128.115.253:8000/api/v1/survey"; // adjust to your server
+const API_URL = "http://10.123.20.253:8000/api/v1/survey"; // adjust to your server
 
 export async function submitSurvey({ farmerId, district, village, notes, photo }) {
   const formData = new FormData();

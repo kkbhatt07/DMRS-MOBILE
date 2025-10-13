@@ -6,12 +6,12 @@ import {
   View,
   Text,
   TextInput,
-  Button,
   Alert,
   Image,
   StyleSheet,
   Platform,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import axios from "axios";
 import * as ImagePicker from "expo-image-picker";
@@ -24,10 +24,14 @@ export default function StateAssessmentScreen({ navigation, route }) {
   const routeFarmerId = route?.params?.farmerId ?? null;
 
   const [ticketId, setTicketId] = useState(
-    routeTicketId || (routeTicket && (routeTicket._id || routeTicket.ticket_id || routeTicket.id)) || null
+    routeTicketId ||
+      (routeTicket && (routeTicket._id || routeTicket.ticket_id || routeTicket.id)) ||
+      null
   );
   const [farmerId, setFarmerId] = useState(
-    routeFarmerId || (routeTicket && (routeTicket.farmer?.farmer_id || routeTicket.farmer?._id)) || null
+    routeFarmerId ||
+      (routeTicket && (routeTicket.farmer?.farmer_id || routeTicket.farmer?._id)) ||
+      null
   );
 
   const [farmer, setFarmer] = useState(null);
@@ -107,7 +111,7 @@ export default function StateAssessmentScreen({ navigation, route }) {
   }
 
   // Pick image and normalize entry to { uri, name, type }
-  async function pickImage() {
+  async function pickImageFromLibrary() {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (permission.status !== "granted") {
@@ -120,30 +124,83 @@ export default function StateAssessmentScreen({ navigation, route }) {
         quality: 0.6,
       });
 
-      // Newer Expo returns { cancelled, assets: [{uri,...}] }
-      let uri = null;
       if (!result) return;
-      if (result.cancelled === false && result.uri) uri = result.uri;
+      // Support new and old return shapes
+      let uri = null;
       if (Array.isArray(result.assets) && result.assets.length > 0) {
         uri = result.assets[0].uri;
+      } else if (result.uri) {
+        uri = result.uri;
+      } else if (result.cancelled === false && result.uri) {
+        uri = result.uri;
       }
+
       if (!uri) return;
 
-      // create normalized object
-      const parts = uri.split("/");
-      const fileName = parts[parts.length - 1] || `photo_${Date.now()}.jpg`;
-      // try to determine mime type from extension
-      const ext = fileName.split(".").pop().toLowerCase();
-      let mime = "image/jpeg";
-      if (ext === "png") mime = "image/png";
-      else if (ext === "jpg" || ext === "jpeg") mime = "image/jpeg";
-
-      const normalized = { uri, name: fileName, type: mime };
+      const normalized = normalizeImageUri(uri);
       setPhotos((p) => [...p, normalized]);
     } catch (err) {
       console.warn("pickImage error", err);
       Alert.alert("Error", "Could not pick image.");
     }
+  }
+
+  // Take photo with camera
+  async function takePhoto() {
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (permission.status !== "granted") {
+        Alert.alert("Permission denied", "Camera permission required.");
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        quality: 0.6,
+      });
+
+      if (!result) return;
+      let uri = null;
+      if (Array.isArray(result.assets) && result.assets.length > 0) {
+        uri = result.assets[0].uri;
+      } else if (result.uri) {
+        uri = result.uri;
+      } else if (result.cancelled === false && result.uri) {
+        uri = result.uri;
+      }
+      if (!uri) return;
+
+      const normalized = normalizeImageUri(uri);
+      setPhotos((p) => [...p, normalized]);
+    } catch (err) {
+      console.warn("takePhoto error", err);
+      Alert.alert("Error", "Could not take photo.");
+    }
+  }
+
+  function normalizeImageUri(uri) {
+    // Make a reasonable filename and type
+    const parts = uri.split("/");
+    const fileName = parts[parts.length - 1] || `photo_${Date.now()}.jpg`;
+    const ext = (fileName.split(".").pop() || "").toLowerCase();
+    let mime = "image/jpeg";
+    if (ext === "png") mime = "image/png";
+    else if (ext === "jpg" || ext === "jpeg") mime = "image/jpeg";
+
+    return { uri, name: fileName, type: mime };
+  }
+
+  function removePhotoAt(index) {
+    Alert.alert("Remove photo", "Remove this photo?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          setPhotos((p) => p.filter((_, i) => i !== index));
+        },
+      },
+    ]);
   }
 
   function computeValues() {
@@ -210,11 +267,10 @@ export default function StateAssessmentScreen({ navigation, route }) {
       if (validPhotos.length && claimId) {
         const form = new FormData();
         validPhotos.forEach((fileObj, idx) => {
-          // ensure fileObj has uri/name/type
           const uri = fileObj.uri;
           const name = fileObj.name || `photo_${idx}.jpg`;
           const type = fileObj.type || "image/jpeg";
-          // On Android ensure uri has 'file://' prefix, but RN usually handles it.
+          // On Android sometimes needs file:// prefix - leave to RN to handle.
           form.append("files", {
             uri,
             name,
@@ -234,7 +290,8 @@ export default function StateAssessmentScreen({ navigation, route }) {
       navigation.goBack();
     } catch (err) {
       console.error("submitAssessment", err);
-      Alert.alert("Error", err?.response?.data?.detail || err?.message || "Failed to submit");
+      const msg = err?.response?.data?.detail || err?.response?.data?.message || err?.message || "Failed to submit";
+      Alert.alert("Error", msg);
     } finally {
       setLoading(false);
     }
@@ -243,91 +300,176 @@ export default function StateAssessmentScreen({ navigation, route }) {
   const { percentDamage, estimatedLoss, claimAmount } = computeValues();
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#f4f6f8" }}>
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.header}>State Assessment</Text>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Farmer</Text>
-          {loading ? (
-            <Text>Loading...</Text>
-          ) : farmer ? (
-            <>
-              <Text style={styles.label}>{farmer.name || farmer.full_name || "—"}</Text>
-              <Text style={styles.subLabel}>
-                {farmer.village || ""} {farmer.district ? `, ${farmer.district}` : ""}
-              </Text>
-              <Text style={styles.small}>{farmer.mobile_no || farmer.mobile || "—"}</Text>
-            </>
+          <View style={styles.cardHeader}>
+            <Text style={styles.cardTitle}>Farmer</Text>
+            {loading && <ActivityIndicator size="small" />}
+          </View>
+
+          {farmer ? (
+            <View style={styles.farmerRow}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {farmer.name ? farmer.name.charAt(0).toUpperCase() : "—"}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>{farmer.name || farmer.full_name || "—"}</Text>
+                <Text style={styles.subLabel}>
+                  {farmer.village || ""} {farmer.district ? `, ${farmer.district}` : ""}
+                </Text>
+                <Text style={styles.small}>{farmer.mobile_no || farmer.mobile || "—"}</Text>
+                <Text style={styles.small}>ID: {farmerId ?? "—"}</Text>
+              </View>
+            </View>
           ) : (
-            <Text>No farmer data</Text>
+            <Text style={styles.empty}>No farmer data</Text>
           )}
         </View>
 
-        <View style={styles.formRow}>
+        <View style={styles.card}>
           <Text style={styles.inputLabel}>Disaster Type</Text>
-          <TextInput style={styles.input} value={disasterType} onChangeText={setDisasterType} placeholder="Hailstorm / Flood / Drought" />
-        </View>
+          <TextInput
+            style={styles.input}
+            value={disasterType}
+            onChangeText={setDisasterType}
+            placeholder="Hailstorm / Flood / Drought"
+          />
 
-        <View style={styles.formRow}>
-          <Text style={styles.inputLabel}>Crop</Text>
+          <Text style={[styles.inputLabel, { marginTop: 12 }]}>Crop</Text>
           <TextInput style={styles.input} value={crop} onChangeText={setCrop} placeholder="Wheat, Maize..." />
-        </View>
 
-        <View style={styles.row}>
-          <View style={{ flex: 1, marginRight: 8 }}>
-            <Text style={styles.inputLabel}>Estimated area (ha)</Text>
-            <TextInput keyboardType="numeric" style={styles.input} value={estimatedArea} onChangeText={setEstimatedArea} placeholder="e.g. 2.5" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.inputLabel}>Damaged area (ha)</Text>
-            <TextInput keyboardType="numeric" style={styles.input} value={damagedArea} onChangeText={setDamagedArea} placeholder="e.g. 1.0" />
-          </View>
-        </View>
+          <View style={styles.twoCol}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.inputLabel}>Estimated area (ha)</Text>
+              <TextInput
+                keyboardType="numeric"
+                style={styles.input}
+                value={estimatedArea}
+                onChangeText={setEstimatedArea}
+                placeholder="e.g. 2.5"
+              />
+            </View>
 
-        <View style={styles.row}>
-          <View style={{ flex: 1, marginRight: 8 }}>
-            <Text style={styles.inputLabel}>Yield per ha (units)</Text>
-            <TextInput keyboardType="numeric" style={styles.input} value={yieldPerHa} onChangeText={setYieldPerHa} placeholder="e.g. 2000" />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.inputLabel}>Damaged area (ha)</Text>
+              <TextInput
+                keyboardType="numeric"
+                style={styles.input}
+                value={damagedArea}
+                onChangeText={setDamagedArea}
+                placeholder="e.g. 1.0"
+              />
+            </View>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.inputLabel}>Price per unit</Text>
-            <TextInput keyboardType="numeric" style={styles.input} value={pricePerUnit} onChangeText={setPricePerUnit} placeholder="e.g. 15" />
-          </View>
-        </View>
 
-        <View style={styles.formRow}>
+          <View style={styles.twoCol}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.inputLabel}>Yield per ha (units)</Text>
+              <TextInput
+                keyboardType="numeric"
+                style={styles.input}
+                value={yieldPerHa}
+                onChangeText={setYieldPerHa}
+                placeholder="e.g. 2000"
+              />
+            </View>
+
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.inputLabel}>Price per unit</Text>
+              <TextInput
+                keyboardType="numeric"
+                style={styles.input}
+                value={pricePerUnit}
+                onChangeText={setPricePerUnit}
+                placeholder="e.g. 15"
+              />
+            </View>
+          </View>
+
           <Text style={styles.inputLabel}>Compensation rate (0-1)</Text>
-          <TextInput keyboardType="numeric" style={styles.input} value={compensationRate} onChangeText={setCompensationRate} placeholder="0.8" />
+          <TextInput
+            keyboardType="numeric"
+            style={styles.input}
+            value={compensationRate}
+            onChangeText={setCompensationRate}
+            placeholder="0.8"
+          />
+
+          <Text style={[styles.inputLabel, { marginTop: 12 }]}>Notes</Text>
+          <TextInput
+            style={[styles.input, { height: 90 }]}
+            multiline
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="Observations / justification"
+          />
         </View>
 
-        <View style={styles.formRow}>
-          <Text style={styles.inputLabel}>Notes</Text>
-          <TextInput style={[styles.input, { height: 80 }]} multiline value={notes} onChangeText={setNotes} placeholder="Observations / justification" />
-        </View>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Photos</Text>
 
-        <View style={{ marginVertical: 8 }}>
-          <Button title="Attach photo" onPress={pickImage} />
-          <ScrollView horizontal style={{ marginTop: 8 }}>
-            {photos.map((p, i) => (
-              <View key={i} style={{ marginRight: 8 }}>
-                {p && p.uri ? <Image source={{ uri: p.uri }} style={{ width: 90, height: 90, borderRadius: 6 }} /> : null}
+          <View style={styles.photoButtonRow}>
+            <TouchableOpacity style={styles.photoButton} onPress={pickImageFromLibrary}>
+              <Text style={styles.photoButtonText}>Choose from library</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={[styles.photoButton, { marginLeft: 10 }]} onPress={takePhoto}>
+              <Text style={styles.photoButtonText}>Take photo</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView horizontal style={{ marginTop: 12 }} showsHorizontalScrollIndicator={false}>
+            {photos.length === 0 ? (
+              <View style={styles.photoEmpty}>
+                <Text style={styles.small}>No photos attached</Text>
               </View>
-            ))}
+            ) : (
+              photos.map((p, i) => (
+                <TouchableOpacity key={i} onPress={() => removePhotoAt(i)} style={styles.thumbWrap}>
+                  <Image source={{ uri: p.uri }} style={styles.thumb} />
+                  <View style={styles.removeOverlay}>
+                    <Text style={styles.removeText}>Remove</Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )}
           </ScrollView>
+
+          <Text style={[styles.hint, { marginTop: 8 }]}>
+            Tap a thumbnail to remove it. Photos help verification — attach clear images of damaged crop/field.
+          </Text>
         </View>
 
-        <View style={styles.preview}>
-          <Text>Percent damage: {percentDamage}%</Text>
-          <Text>Estimated loss: {estimatedLoss}</Text>
-          <Text>Suggested claim amount: {claimAmount}</Text>
+        <View style={styles.card}>
+          <Text style={styles.previewTitle}>Preview</Text>
+          <View style={styles.previewRow}>
+            <Text style={styles.previewLabel}>Percent damage</Text>
+            <Text style={styles.previewValue}>{percentDamage}%</Text>
+          </View>
+          <View style={styles.previewRow}>
+            <Text style={styles.previewLabel}>Estimated loss</Text>
+            <Text style={styles.previewValue}>{estimatedLoss}</Text>
+          </View>
+          <View style={styles.previewRow}>
+            <Text style={styles.previewLabel}>Suggested claim</Text>
+            <Text style={styles.previewValue}>{claimAmount}</Text>
+          </View>
         </View>
 
-        <View style={{ marginVertical: 12 }}>
-          <Button title={loading ? "Saving..." : "Submit Assessment"} onPress={submitAssessment} disabled={loading} />
+        <View style={{ marginTop: 12, marginBottom: 36, paddingHorizontal: 4 }}>
+          <TouchableOpacity
+            style={[styles.submitButton, loading ? styles.buttonDisabled : null]}
+            onPress={submitAssessment}
+            disabled={loading}
+          >
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Submit Assessment</Text>}
+          </TouchableOpacity>
         </View>
-
-        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -335,15 +477,93 @@ export default function StateAssessmentScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   container: { padding: 16, paddingBottom: 40 },
-  header: { fontSize: 20, fontWeight: "700", marginBottom: 12 },
-  card: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: "#e6e6e6", marginBottom: 12, backgroundColor: "#fff" },
-  cardTitle: { fontWeight: "700", marginBottom: 6 },
-  label: { fontSize: 16 },
-  subLabel: { color: "#666", marginTop: 4 },
-  small: { color: "#999", marginTop: 2 },
-  formRow: { marginBottom: 10 },
-  inputLabel: { marginBottom: 6, color: "#444" },
-  input: { borderWidth: 1, borderColor: "#ddd", padding: 8, borderRadius: 6, backgroundColor: "#fff" },
-  row: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
-  preview: { padding: 10, borderWidth: 1, borderColor: "#eee", borderRadius: 8, backgroundColor: "#fafafa" },
+  header: { fontSize: 22, fontWeight: "700", marginBottom: 12, color: "#1f2d3d" },
+  card: {
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 12,
+    backgroundColor: "#ffffff",
+    shadowColor: "#000",
+    shadowOpacity: 0.03,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cardTitle: { fontWeight: "700", fontSize: 16, color: "#0f1720" },
+  farmerRow: { flexDirection: "row", alignItems: "center", marginTop: 10 },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#dfe7f3",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  avatarText: { fontSize: 20, fontWeight: "700", color: "#123456" },
+  label: { fontSize: 16, fontWeight: "600", color: "#0b1730" },
+  subLabel: { color: "#6b7280", marginTop: 4 },
+  small: { color: "#9aa0a6", marginTop: 4, fontSize: 13 },
+  empty: { color: "#888", marginTop: 8 },
+  inputLabel: { marginBottom: 6, color: "#344154", fontWeight: "600" },
+  input: {
+    borderWidth: 1,
+    borderColor: "#e6eef7",
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: "#fbfdff",
+    fontSize: 14,
+    color: "#0b1730",
+  },
+  twoCol: { flexDirection: "row", marginTop: 12 },
+  photoButtonRow: { flexDirection: "row", marginTop: 6 },
+  photoButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#d0def0",
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  photoButtonText: { fontSize: 14, color: "#0b61ff", fontWeight: "600" },
+  thumbWrap: { marginRight: 10, position: "relative" },
+  thumb: { width: 98, height: 98, borderRadius: 8 },
+  removeOverlay: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+    right: 6,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    borderRadius: 6,
+    paddingVertical: 4,
+    alignItems: "center",
+  },
+  removeText: { color: "#fff", fontSize: 12 },
+  photoEmpty: {
+    width: 120,
+    height: 98,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#eee",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hint: { color: "#6b7280", fontSize: 12 },
+  previewTitle: { fontWeight: "700", marginBottom: 8 },
+  previewRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
+  previewLabel: { color: "#545b62" },
+  previewValue: { fontWeight: "700", color: "#0b1730" },
+  submitButton: {
+    backgroundColor: "#0b61ff",
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  buttonDisabled: { opacity: 0.7 },
+  hintSmall: { fontSize: 12, color: "#6b7280", marginTop: 6 },
 });

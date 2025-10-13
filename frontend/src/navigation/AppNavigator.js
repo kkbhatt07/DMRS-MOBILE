@@ -38,6 +38,9 @@ import AdminHomeScreen from "../screens/AdminScreen/AdminHomeScreen";
 import ForecastingSurveyScreen from "../screens/ForecastingSurveyScreen";
 import CheckAssessments from "../screens/AdminScreen/CheckAssessments";
 import AdminClaimInfo from "../screens/AdminScreen/AdminClaimInfo";
+import TicketStatus from "../screens/FarmerScreen/TicketStatus";
+import AdminLogin from "../screens/AdminScreen/AdminLogin"
+import ChatbotScreen from "../screens/FarmerScreen/ChatbotScreen";
 // src/navigation/AppNavigator.js
 // import TicketsListScreen from "../screens/TicketsListScreen";
 
@@ -106,8 +109,9 @@ export default function AppNavigator() {
         <Stack.Screen name="ForecastingSurvey" component={ForecastingSurveyScreen} />
         <Stack.Screen name="CheckAssessments" component={CheckAssessments} />
         <Stack.Screen name="AdminClaimInfo" component={AdminClaimInfo} />
-      
-      
+        <Stack.Screen name="TicketStatus" component={TicketStatus} />
+        <Stack.Screen name="AdminLogin" component={AdminLogin} />
+        <Stack.Screen name="ChatbotScreen" component={ChatbotScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </PhotosProvider>

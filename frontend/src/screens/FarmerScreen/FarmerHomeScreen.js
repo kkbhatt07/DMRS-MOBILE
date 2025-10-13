@@ -108,7 +108,7 @@ export default function FarmerHomeScreen({ navigation }) {
               name: "bullhorn",
               size: 32,
             }}
-            onPress={() => navigation?.navigate?.("FarmerDashboard")}
+            onPress={() => navigation?.navigate?.("FarmerAdvisoryScreen")}
           />
           <Tile
             color={TILE}
@@ -124,7 +124,25 @@ export default function FarmerHomeScreen({ navigation }) {
               navigation?.navigate?.("FarmersClaimsStatus", { farmerId });
             }}
           />
+          <Tile
+            color={"#0B7A72"}
+            title={"Chatbot"}
+            icon={{
+              lib: Ionicons,
+              name: "chatbubble-ellipses-outline",
+              size: 32,
+            }}
+            onPress={() =>
+              navigation?.navigate?.("ChatbotScreen", {
+                // optional: pass custom chatbotId/domain if you want
+                chatbotId: "yFkH07s99kLf-SR11JLLc",
+                domain: "www.chatbase.co",
+                farmerId,
+              })
+            }
+          />
         </View>
+        
       </View>
 
       <BottomBar />

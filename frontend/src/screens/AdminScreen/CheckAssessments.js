@@ -9,7 +9,7 @@ import { Picker } from '@react-native-picker/picker';
 // - Normalizes multiple backend shapes
 // - Navigates to 'AdminClaimInfo' screen with { claimId, ticketId, raw }
 
-const BASE = 'http://10.128.115.253:8000/api/v1';
+const BASE = 'http://10.123.20.253:8000/api/v1';
 const CLAIMS_URL = `${BASE}/claims`;
 const APPROVED_CANDIDATES = [
   `${BASE}/approvedclaims`,

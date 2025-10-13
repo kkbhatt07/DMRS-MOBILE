@@ -25,7 +25,17 @@ export default function TicketListScreen({ navigation }) {
       setLoading(true);
       const res = await fetch(API_URL);
       const data = await res.json();
-      setTickets(data);
+
+      // Sort descending (latest first)
+      const sorted = [...data].sort((a, b) => {
+        if (a.createdAt && b.createdAt) {
+          return new Date(b.createdAt) - new Date(a.createdAt);
+        }
+        // fallback: sort by MongoDB ObjectId (descending)
+        return b._id.localeCompare(a._id);
+      });
+
+      setTickets(sorted);
     } catch (err) {
       console.error("Error fetching tickets:", err);
     } finally {

@@ -7,7 +7,7 @@ from routes.TicketRoute import router as TicketRouter
 from routes.ApprovedRejectedClaims import decision_router as DecisionRouter
 from routes.Users import router as UsersRouter
 from fastapi.staticfiles import StaticFiles
-# from routes.Survey import router as SurveyRouter
+from routes.Survey import router as SurveyRouter
 
 # OR if it defines `decisionRouter`
 # from routes.ApprovedRejectedClaims import decisionRouter as DecisionRouter
@@ -46,7 +46,7 @@ app.include_router(TicketRouter)
 app.include_router(Claims.router)
 app.include_router(DecisionRouter)  
 app.include_router(UsersRouter)
-# app.include_router(SurveyRouter)
+app.include_router(SurveyRouter)
 
 
 @app.on_event("startup")
