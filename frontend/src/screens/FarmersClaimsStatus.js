@@ -14,11 +14,11 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import axios from "axios";
 
-const API_BASE = "http://10.123.20.253:8000";
+const API_BASE = "http://10.87.73.253:8000";
 const TICKETS_URL = `${API_BASE}/api/v1/tickets`;
 
 /* --- use your constants --- */
-const BASE = "http://10.123.20.253:8000/api/v1";
+const BASE = "http://10.87.73.253:8000/api/v1";
 const CLAIMS_URL = `${BASE}/claims`;
 const APPROVED_CANDIDATES = [
   `${BASE}/approvedclaims`,

@@ -41,7 +41,7 @@ export default function FarmerInfoScreen({ navigation }) {
           setTab(k);
           // allow jumping to farm if user taps the Farm tab
           if (k === "farm") goToFarm();
-        }}
+        }}  
       />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 80 }}>

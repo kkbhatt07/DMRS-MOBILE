@@ -77,7 +77,7 @@ export default function StateLoginScreen({ navigation }) {
 
   const handleLogin = async () => {
     if (!id.trim()) {
-      Alert.alert("Missing info", "Please enter State Assessor (Talathi/Patwari) ID");
+      Alert.alert("Missing info", "Please enter Gram Sewak (Patwari) ID");
       return;
     }
     if (!password) {
@@ -128,14 +128,14 @@ export default function StateLoginScreen({ navigation }) {
       </View>
 
       <View style={{ paddingHorizontal: 24 }}>
-        <Text style={styles.hi}>Hey State Assessor (Talathi/Patwari),</Text>
+        <Text style={styles.hi}>Hey Gram Sewak (Patwari),</Text>
         <Text style={styles.loginRow}>
           <Text style={styles.loginGreen}>Login</Text> Now !
         </Text>
 
         <Field label="State Assessor ID">
           <TextInput
-            placeholder="Enter State Assessor (Talathi/Patwari) ID"
+            placeholder="Enter Gram Sewak (Patwari) ID"
             style={styles.input}
             value={id}
             onChangeText={setId}

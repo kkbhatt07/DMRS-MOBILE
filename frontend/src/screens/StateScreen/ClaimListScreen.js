@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-const API_URL = "http://10.123.20.253:8000/api/v1/claims";
+const API_URL = "http://10.87.73.253:8000/api/v1/claims";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 // Simple segmented horizontal bar using plain Views (no libs)

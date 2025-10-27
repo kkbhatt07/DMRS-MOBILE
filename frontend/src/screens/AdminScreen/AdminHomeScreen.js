@@ -32,7 +32,7 @@ export default function StateAdminHomeScreen({ navigation }) {
 
   /* --------------------- notification (claims-only) --------------------- */
   // configuration for claims endpoints (adjust if your API differs)
-  const API_BASE = "http://10.123.20.253:8000";
+  const API_BASE = "http://10.87.73.253:8000";
   const BASE = `${API_BASE}/api/v1`;
   const CLAIMS_URL = `${BASE}/claims`;
   const APPROVED_CANDIDATES = [

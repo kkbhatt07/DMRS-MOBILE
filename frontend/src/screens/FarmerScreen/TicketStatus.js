@@ -28,7 +28,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
  *  - Also tries approved/rejected candidate endpoints for completeness
  */
 
-const API_BASE = "http://10.123.20.253:8000";
+const API_BASE = "http://10.87.73.253:8000";
 const TICKETS_URL = `${API_BASE}/api/v1/tickets`;
 const CLAIMS_URL = `${API_BASE}/api/v1/claims`;
 

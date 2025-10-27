@@ -6,7 +6,7 @@ import { useRoute, useNavigation, useIsFocused } from '@react-navigation/native'
 // ClaimInfoScreen - shows claim details, photos and allows approving/rejecting (only when pending)
 // After approve/reject it navigates back to AdminHome
 
-const BASE = 'http://10.123.20.253:8000/api/v1';
+const BASE = 'http://10.87.73.253:8000/api/v1';
 const CLAIM_API_URL = `${BASE}/claims`;
 const TICKET_API_URL = `${BASE}/tickets`;
 const TOP_APPROVED = `${BASE}/approvedclaims`;

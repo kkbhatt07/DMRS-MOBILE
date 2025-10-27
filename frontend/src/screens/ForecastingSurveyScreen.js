@@ -19,9 +19,9 @@
   import { Ionicons } from "@expo/vector-icons";
 
   // SURVEY API (unchanged)
-  const API_BASE = "http://10.123.20.253:8000/api/v1/survey"; // change if needed
+  const API_BASE = "http://10.87.73.253:8000/api/v1/survey"; // change if needed
   // USER lookup API (user requested: user_v2)
-  const USER_API = "http://10.123.20.253:8000/api/v1/farmers/"; // expects ?mobile_no=XXXXXXXX
+  const USER_API = "http://10.87.73.253:8000/api/v1/farmers/"; // expects ?mobile_no=XXXXXXXX
 
   const C = {
     primary: "#22C36B",
